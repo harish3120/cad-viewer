@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10151d" />
+  <title>CAD Studio — Browser Model Viewer</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="CAD Studio home">
+        <span class="brand-mark">C</span>
+        <span>CAD<span class="brand-muted">STUDIO</span></span>
+      </a>
+      <div class="topbar-center">
+        <span class="status-dot"></span>
+        <span id="appStatus">Ready for a CAD file</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="button button-quiet" id="openButton">＋ Open file</button>
+        <input id="fileInput" type="file" hidden
+          accept=".stl,.obj,.gltf,.glb,.ply,.fbx,.3mf,.3ds,.dxf,.step,.stp,.iges,.igs,.dwg" />
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar left-sidebar">
+        <div class="panel-heading"><span>PROJECT</span><span class="muted">01</span></div>
+        <div class="project-card">
+          <div class="file-icon">▧</div>
+          <div class="project-copy">
+            <strong id="fileName">No file loaded</strong>
+            <small id="fileMeta">Upload a model to begin</small>
+          </div>
+        </div>
+
+        <div class="panel-heading tree-heading"><span>MODEL EXPLORER</span></div>
+        <div id="modelTree" class="model-tree empty-tree">
+          <div class="tree-empty">Your model components<br />will appear here.</div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="panel-heading"><span>SUPPORTED INPUTS</span></div>
+          <div class="format-tags">
+            <span>STL</span><span>OBJ</span><span>GLB</span><span>GLTF</span>
+            <span>PLY</span><span>FBX</span><span>3MF</span><span>3DS</span><span>DXF</span>
+          </div>
+          <p class="tiny-note">STEP / IGES / DWG support requires an additional CAD conversion engine and is not enabled in this starter build.</p>
+        </div>
+      </aside>
+
+      <section class="viewport-section">
+        <div class="viewport-toolbar">
+          <div class="view-tabs">
+            <button class="view-tab active" data-view="3d">3D Model</button>
+            <button class="view-tab" data-view="2d">2D Drawing</button>
+          </div>
+          <div class="toolbar-group">
+            <button class="tool-button active" id="solidButton" title="Solid display">Solid</button>
+            <button class="tool-button" id="wireButton" title="Wireframe display">Wireframe</button>
+            <span class="toolbar-divider"></span>
+            <button class="tool-button" data-camera="front">Front</button>
+            <button class="tool-button" data-camera="back">Back</button>
+            <button class="tool-button" data-camera="left">Left</button>
+            <button class="tool-button" data-camera="right">Right</button>
+            <button class="tool-button" data-camera="top">Top</button>
+            <button class="tool-button" data-camera="bottom">Bottom</button>
+            <button class="tool-button" data-camera="iso">Iso</button>
+            <button class="tool-button" id="fitButton" title="Fit model to view">Fit</button>
+          </div>
+        </div>
+
+        <div id="dropZone" class="viewport">
+          <div id="threeCanvas" class="canvas-layer"></div>
+          <canvas id="drawingCanvas" class="drawing-layer hidden"></canvas>
+          <div id="emptyState" class="empty-state">
+            <div class="upload-symbol">⇧</div>
+            <h1>Bring your design to life.</h1>
+            <p>Drop a CAD file here, or browse your computer to preview it in 2D or 3D.</p>
+            <button class="button button-primary" id="browseButton">Browse CAD files</button>
+            <div class="drop-formats">STL · OBJ · GLB · GLTF · PLY · FBX · 3MF · 3DS · DXF</div>
+          </div>
+          <div id="loadingOverlay" class="loading-overlay hidden">
+            <div class="spinner"></div><span>Processing model…</span>
+          </div>
+          <div class="viewport-label" id="viewportLabel">PERSPECTIVE · 3D</div>
+          <div class="axis-widget" aria-hidden="true">
+            <span class="axis-y">Y</span><span class="axis-x">X</span><span class="axis-z">Z</span>
+            <i></i>
+          </div>
+          <div class="viewport-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+        </div>
+
+        <footer class="viewport-footer">
+          <div><span class="live-indicator"></span><span id="viewStatus">Viewport ready</span></div>
+          <div class="footer-right"><span id="objectCount">0 objects</span><span id="unitLabel">Units: model-defined</span></div>
+        </footer>
+      </section>
+
+      <aside class="sidebar right-sidebar">
+        <div class="panel-heading"><span>INSPECTOR</span><span class="muted">INFO</span></div>
+        <section class="inspector-section">
+          <h3>File details</h3>
+          <div class="property-row"><span>File name</span><strong id="propName">—</strong></div>
+          <div class="property-row"><span>Format</span><strong id="propFormat">—</strong></div>
+          <div class="property-row"><span>File size</span><strong id="propSize">—</strong></div>
+          <div class="property-row"><span>View type</span><strong id="propView">3D</strong></div>
+          <div class="property-row"><span>Triangles</span><strong id="propTris">—</strong></div>
+          <div class="property-row"><span>Vertices</span><strong id="propVerts">—</strong></div>
+        </section>
+        <section class="inspector-section">
+          <h3>Bounding box</h3>
+          <div class="dimension-grid">
+            <div><small>WIDTH · X</small><strong id="dimX">—</strong></div>
+            <div><small>HEIGHT · Y</small><strong id="dimY">—</strong></div>
+            <div><small>DEPTH · Z</small><strong id="dimZ">—</strong></div>
+          </div>
+          <p class="tiny-note">Calculated from loaded geometry. Units depend on the source file.</p>
+        </section>
+        <section class="inspector-section">
+          <h3>Display settings</h3>
+          <label class="setting-row"><span>Show grid</span><input type="checkbox" id="gridToggle" checked /></label>
+          <label class="setting-row"><span>Show axes</span><input type="checkbox" id="axesToggle" checked /></label>
+          <label class="setting-row"><span>Z-up model (rotate to Y-up)</span><input type="checkbox" id="zUpToggle" /></label>
+          <label class="setting-row"><span>Auto fit on load</span><input type="checkbox" id="autoFitToggle" checked /></label>
+        </section>
+        <section class="inspector-section">
+          <h3>Quick actions</h3>
+          <button class="wide-action" id="bboxButton">▢ Toggle bounding box</button>
+          <button class="wide-action" id="resetButton">↺ Reset camera</button>
+          <button class="wide-action" id="screenshotButton">▣ Save viewport image</button>
+        </section>
+        <div class="inspector-note" id="messageBox">Tip: Start with an STL or GLB file for the smoothest first test.</div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
